@@ -27,9 +27,8 @@ Settings: `php artisan vendor:publish --tag=fancy-http-guard-config`.
 
 ## Find it on the Fancy MCP server
 
-Not listed on the Fancy MCP catalog server
-(`https://ui.particle.academy/mcp`, MCP id `fancy-ui`) yet; it appears there
-once published. Look for it later with `search-backend-packages` (stack `php`).
+Listed on the Fancy MCP catalog server (`https://ui.particle.academy/mcp`,
+MCP id `fancy-ui`). Find it with `search-backend-packages` (stack `php`).
 The Python twin is `fancy-http-guard` (FastAPI / Starlette), and the browser
 side is `@particle-academy/fancy-http-errors`.
 
