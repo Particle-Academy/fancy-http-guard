@@ -31,7 +31,7 @@ final class TestApp
     public static array $seen = [];
 
     /**
-     * @param  array<string, mixed>  $config  dotted keys set after boot
+     * @param  array<string, mixed>  $config  dotted keys, set before any provider boots, as a config file is
      * @param  (callable(): void)|null  $routes
      */
     public static function make(array $config = [], ?callable $routes = null, bool $debug = false): Application
@@ -58,7 +58,7 @@ final class TestApp
             })
             ->create();
 
-        $app->booted(static function (Application $app) use ($config, $debug): void {
+        $app->booting(static function (Application $app) use ($config, $debug): void {
             $app['config']->set([
                 'app.key' => self::APP_KEY,
                 'app.debug' => $debug,

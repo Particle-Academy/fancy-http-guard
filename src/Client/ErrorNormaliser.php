@@ -70,6 +70,7 @@ final class ErrorNormaliser
         $items = 0;
         $firstItem = null;
         $limit = null;
+        $customSentence = '';
         $fields = [];
         $put = function (string $field, string $message) use (&$fields, $clean): void {
             if (! array_key_exists($field, $fields)) {
@@ -81,6 +82,8 @@ final class ErrorNormaliser
             $code = $b->error;
             $serverMessage = $b->message;
             $limit = self::limit($b->limit ?? null);
+            $custom = $code === 'body_too_large' && ($b->customMessage ?? null) === true;
+            $customSentence = $custom ? $clean($b->message) : '';
             if (is_array($b->errors ?? null)) {
                 foreach ($b->errors as $it) {
                     if (! $it instanceof stdClass || ! is_string($it->message ?? null)) {
@@ -141,6 +144,8 @@ final class ErrorNormaliser
             $sentence = $sentence !== '' ? $sentence : Sentences::statusDefaults(422)[1];
         } elseif ($code === 'rate_limited' || $status === 429) {
             $sentence = Sentences::rateLimited($retryAfter);
+        } elseif ($customSentence !== '') {
+            $sentence = $customSentence; // the route's own words, not the template
         } elseif ($code === 'body_too_large' && $limit !== null) {
             $sentence = Sentences::bodyTooLarge($limit['max'], $limit['actual'] ?? null);
         } elseif ($code === 'workbook_too_large' && $limit !== null) {

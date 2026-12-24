@@ -132,6 +132,7 @@ setting with a secure default:
 | `maxErrors` | 20 |
 | `finiteNumbers` | true |
 | `maxMessageLength` | 300 (at most 4,000) |
+| `bodyTooLargeMessage` | none: the sentence is generated |
 | `workbook.maxRows` | 100,000 |
 | `workbook.maxColumns` | 1,000 |
 | `workbook.maxCells` | 100,000 |
@@ -167,11 +168,32 @@ length, a crash is still the fixed 500, and a non-public 5xx still never shows
 its message. A client reading the response through `fancyError()` truncates at
 its own `maxMessageLength` option (default 300), so raise that too.
 
+### Your own 413 message
+
+```php
+Route::post('/imports', ImportController::class)->guard([
+    'maxBodyBytes' => 2097152,
+    'bodyTooLargeMessage' => 'Split the upload into smaller files and try again.',
+]);
+```
+
+`bodyTooLargeMessage` replaces the generated sentence of the guard's 413. Set it
+in `limits`, a profile, a `routes` entry or inline. The status, the
+`body_too_large` code and `limit` stay the same, and the envelope gains
+`"customMessage": true` so a client shows your words instead of rebuilding the
+sentence.
+
+- **It is a fixed string of plain text.** There are no placeholders: the guard
+  answers before sign-in, so it puts nothing from the request in the answer.
+- **It is not translated.** Leave it out of a multilingual app: a client can
+  translate the generated sentence, because it builds it from `limit`.
+- **Do not write a number in it.** The number can drift from `maxBodyBytes`.
+
 ## Contract
 
 The rules are fancy-conformance `suites/http/SPEC.md` (CC-fancy-0031).
 
-- **This package** runs all 88 rows of `http/request-guards` and all 82 rows of
+- **This package** runs all 133 rows of `http/request-guards` and all 91 rows of
   `http/error-envelope` in CI.
 - **The Python guard** (`fancy-http-guard`) runs the same request-guard rows.
 - **The TypeScript normaliser** (`@particle-academy/fancy-http-errors`) runs the

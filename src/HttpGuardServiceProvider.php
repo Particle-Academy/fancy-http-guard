@@ -26,6 +26,11 @@ final class HttpGuardServiceProvider extends ServiceProvider
         foreach ((array) ($config['profiles'] ?? []) as $profile) {
             Settings::resolve((array) $profile, $base);
         }
+        foreach ((array) ($config['routes'] ?? []) as $entry) {
+            if (is_array($entry)) {
+                Settings::resolve($entry, $base);
+            }
+        }
 
         /*
          * Route::post(...)->guard('upload') or ->guard(['maxBodyBytes' => 8192]).

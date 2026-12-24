@@ -10,9 +10,43 @@ promising otherwise until 1.0.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- `limits.bodyTooLargeMessage`: your own words for the guard's 413
+  `body_too_large` answer, in place of the generated sentence. Set it in
+  `limits`, a profile, a `routes` entry or `->guard([...])`, like every other
+  limit. **Absent by default, so nothing changes unless you set it.**
+  - It is a fixed string, cleaned and cut at `maxMessageLength` like every other
+    public message. Text that looks like a placeholder or like HTML is sent as
+    written.
+  - A value that is not a string, is not UTF-8 or is empty is refused at boot, or
+    when the route declares it.
+  - The status, the code and `limit` do not change, and no other refusal uses it.
+- **A new envelope member, `customMessage: true`**, only on a 413 that carries
+  your `bodyTooLargeMessage`. It tells a client to show `message` rather than
+  rebuild the sentence from `limit`. **What to do before you set the message:**
+  - update `@particle-academy/fancy-http-errors` to 0.3.0 in the browser, and this
+    package on any Laravel app that reads the response through `fancyError()`. An
+    older client keeps working and keeps showing the generated sentence;
+  - if you validate responses with `envelope.schema.json`, take the new copy. The
+    older schema refuses members it does not know.
+- `$response->fancyError()` shows an upstream's custom message for
+  `body_too_large`, as text, cut at its own `maxMessageLength`.
+
 ### Changed
 
-- **Docs:** the README and `AGENTS.md` say this package is on the Fancy MCP catalog server, which it is. No code changed; nothing to do.
+- **Inline limits in the `routes` setting are now checked at boot**, as the docs
+  already said. A bad value there used to fail on the first request to that
+  route. If the app stops booting after this update, the error names the setting
+  to correct.
+- `resources/envelope.schema.json` is fancy-conformance 0.65.0's copy, which adds
+  `customMessage`.
+- Tests: conformance pin 0.65.0 (133 and 91 rows), a test app that sets its config
+  before providers boot, and 18 more sabotage mutations (41 in all).
+- **Docs:** the README and `AGENTS.md` say this package is on the Fancy MCP
+  catalog server, which it is. Nothing to do.
 
 ## [0.2.0] - 2026-11-24
 

@@ -28,13 +28,21 @@ final class Guard
     public static function inspect(Request $request, array $limits, string $rid, string $rh = 'x-request-id'): ?Envelope
     {
         $cap = (int) $limits['maxBodyBytes'];
-        $tooLarge = static function (?int $actual) use ($cap, $rid, $rh): Envelope {
+        $tooLarge = static function (?int $actual) use ($cap, $limits, $rid, $rh): Envelope {
             $limit = ['name' => 'maxBodyBytes', 'max' => $cap];
             if ($actual !== null) {
                 $limit['actual'] = $actual;
             }
 
-            return Envelope::make(413, 'body_too_large', Sentences::bodyTooLarge($cap, $actual), $rid, $rh, null, ['limit' => $limit]);
+            $extra = ['limit' => $limit];
+            $sentence = Sentences::bodyTooLarge($cap, $actual);
+            $own = $limits['bodyTooLargeMessage'] ?? null;
+            if ($own !== null) {
+                $sentence = Sentences::sanitise($own, (int) $limits['maxMessageLength']);
+                $extra['customMessage'] = true; // tells a client not to rebuild the sentence from `limit`
+            }
+
+            return Envelope::make(413, 'body_too_large', $sentence, $rid, $rh, null, $extra);
         };
 
         $length = $request->server->get('CONTENT_LENGTH', $request->headers->get('content-length'));

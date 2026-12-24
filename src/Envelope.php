@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * The one error envelope (fancy-conformance suites/http/SPEC.md section 1):
- * `{error, message, field?, limit?, errors?, retryAfter?, requestId}`, with the
+ * `{error, message, field?, limit?, customMessage?, errors?, retryAfter?, requestId}`, with the
  * request id in the body AND the request-id header.
  */
 final class Envelope

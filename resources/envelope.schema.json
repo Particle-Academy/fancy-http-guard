@@ -10,6 +10,7 @@
     "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
     "field": { "type": "string" },
     "limit": { "$ref": "#/$defs/limit" },
+    "customMessage": { "type": "boolean", "enum": [true] },
     "errors": {
       "type": "array",
       "minItems": 1,

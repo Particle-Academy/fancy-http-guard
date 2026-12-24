@@ -39,8 +39,8 @@ side is `@particle-academy/fancy-http-errors`.
   limits by route name.
 - **Limits** (all settings, secure defaults): `maxBodyBytes` (1 MiB),
   `maxDepth` (32), `maxListLength` (10,000), `maxErrors` (20), `finiteNumbers`
-  (true), `maxMessageLength` (300, at most 4,000), `workbook.maxRows` /
-  `maxColumns` / `maxCells`. Also `profiles`, `routes`, `request_id_header`,
+  (true), `maxMessageLength` (300, at most 4,000), `bodyTooLargeMessage` (no
+  default), `workbook.maxRows` / `maxColumns` / `maxCells`. Also `profiles`, `routes`, `request_id_header`,
   `trust_incoming_request_id`.
 - **A long public message:** `maxMessageLength` is how many code points of the
   app's own sentence a message keeps; more than 4,000 is refused at boot. For one
@@ -48,8 +48,17 @@ side is `@particle-academy/fancy-http-errors`.
   `HttpError::public(422, 'rows_refused', $text, maxMessageLength: 2000)`, or a
   `ValidationFailed` item's `'maxMessageLength' => 2000`. An override over 4,000
   counts as 4,000 and reaches no other error or item.
+- **Your own 413 message:** `bodyTooLargeMessage` replaces the generated sentence
+  of the guard's `body_too_large` answer:
+  `->guard(['maxBodyBytes' => 2097152, 'bodyTooLargeMessage' => 'Split the upload
+  into smaller files and try again.'])`. It goes wherever `maxBodyBytes` goes:
+  `limits`, a profile, a `routes` entry or inline. It is a fixed string of plain
+  text, cut at `maxMessageLength`, and an empty or non-string value is refused.
+  Only that answer uses it; a 413 you raise yourself carries its own message.
 - **The envelope:** every JSON error is `{error, message, errors?, limit?,
-  retryAfter?, requestId}`, with `X-Request-Id` on every response.
+  customMessage?, retryAfter?, requestId}`, with `X-Request-Id` on every
+  response. `customMessage` is `true` when `message` is your
+  `bodyTooLargeMessage`, and absent otherwise.
 - **A public 5xx:** `throw HttpError::public(503, 'maintenance', 'Back at 14:00
   UTC.', retryAfter: 600)`.
 - **Workbooks:** `FancyHttpGuard::readWorkbook($bytes, field: 'file')`, or
@@ -82,6 +91,14 @@ side is `@particle-academy/fancy-http-errors`.
   fixed 500 and a non-public 5xx message is still never shown. Never put a path,
   a query or a stack trace in a public sentence on the strength of a raised
   limit.
+- **`bodyTooLargeMessage` is shown as written and is not translated.** A
+  multilingual app should leave it out: clients build the generated sentence from
+  `limit`, so they can translate it.
+- **Do not write a number in `bodyTooLargeMessage`.** It can drift from
+  `maxBodyBytes`, and a route or profile that sets only its own `maxBodyBytes`
+  still inherits the app's message.
+- **A route's `->guard()` replaces its `routes` entry whole.** A message set by
+  route name does not reach a route that declares its own limits.
 - **The client normaliser has its own limit.** `$response->fancyError()` cuts a
   message at its `maxMessageLength` option (default 300) whatever the server
   sent; pass a larger one when you raised the server's.

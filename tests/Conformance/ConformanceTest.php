@@ -20,6 +20,7 @@ it('runs every http/request-guards row', function (): void {
     $summary = Conformance::runTable('http/request-guards', function (array $c) {
         return match ($c['fn']) {
             'guard' => Rows::guard($c['input']),
+            'configure' => Rows::configure($c['input']),
             'render' => Rows::render($c['input']),
             'workbookLimits' => Settings::workbookLimits(Settings::resolve($c['input']['limits'])),
             'workbook' => Rows::workbook($c['input']),
@@ -29,7 +30,7 @@ it('runs every http/request-guards row', function (): void {
 
     expect($summary['failed'])->toBe(0, json_encode(array_values(array_filter($summary['results'], fn ($r) => $r['status'] === 'fail')), JSON_PRETTY_PRINT));
     expect($summary['skipped'])->toBe(0);
-    expect($summary['passed'])->toBe(98);
+    expect($summary['passed'])->toBe(133);
 });
 
 it('runs every http/error-envelope row, the normaliser included', function (): void {
@@ -38,5 +39,5 @@ it('runs every http/error-envelope row, the normaliser included', function (): v
 
     expect($summary['failed'])->toBe(0, json_encode(array_values(array_filter($summary['results'], fn ($r) => $r['status'] === 'fail')), JSON_PRETTY_PRINT));
     expect($summary['skipped'])->toBe(0);
-    expect($summary['passed'])->toBe(82);
+    expect($summary['passed'])->toBe(91);
 });

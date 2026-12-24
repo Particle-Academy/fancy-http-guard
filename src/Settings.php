@@ -20,6 +20,7 @@ final class Settings
         'maxErrors' => 20,
         'finiteNumbers' => true,
         'maxMessageLength' => 300,
+        // bodyTooLargeMessage has no default: absent, the 413 sentence is generated.
         'workbook' => ['maxRows' => 100000, 'maxColumns' => 1000, 'maxCells' => 100000],
     ];
 
@@ -55,6 +56,8 @@ final class Settings
                 $out[$key] = self::positive((string) $key, $value);
             } elseif ($key === 'maxMessageLength') {
                 $out[$key] = self::messageLength((string) $key, $value);
+            } elseif ($key === 'bodyTooLargeMessage') {
+                $out[$key] = self::bodyTooLargeMessage((string) $key, $value);
             } elseif ($key === 'finiteNumbers') {
                 if (! is_bool($value)) {
                     throw self::refuse('finiteNumbers must be true or false');
@@ -71,7 +74,7 @@ final class Settings
                     $out['workbook'][$wk] = self::positive("workbook.{$wk}", $wv);
                 }
             } else {
-                throw self::refuse("unknown limit \"{$key}\"; known: ".implode(', ', [...self::INTS, 'finiteNumbers', 'maxMessageLength', 'workbook']));
+                throw self::refuse("unknown limit \"{$key}\"; known: ".implode(', ', [...self::INTS, 'finiteNumbers', 'maxMessageLength', 'bodyTooLargeMessage', 'workbook']));
             }
         }
 
@@ -134,6 +137,26 @@ final class Settings
         }
 
         return $n;
+    }
+
+    /**
+     * The app's own text for the guard's 413. A fixed string: never a callback
+     * or a template, because the guard answers before sign-in and would reflect
+     * anything it took from the request.
+     */
+    private static function bodyTooLargeMessage(string $name, mixed $value): string
+    {
+        if (! is_string($value)) {
+            throw self::refuse("{$name} must be a string, got ".get_debug_type($value));
+        }
+        if (! mb_check_encoding($value, 'UTF-8')) {
+            throw self::refuse("{$name} must be valid Unicode text; it is not UTF-8");
+        }
+        if (Sentences::sanitise($value) === '') {
+            throw self::refuse("{$name} must not be empty; leave it out for the generated sentence");
+        }
+
+        return $value;
     }
 
     /**

@@ -47,6 +47,26 @@ $mutations = [
     ['no bound on the setting', 'Settings.php', 'if ($n > self::MESSAGE_LENGTH_BOUND) {', 'if (false) {'],
     ['no bound on a per-error override', 'Settings.php', 'return max(1, min($chosen, self::MESSAGE_LENGTH_BOUND));', 'return max(1, $chosen);'],
     ["ignores an item's own maxMessageLength", 'Renderer.php', "\$max = Settings::effectiveMessageLength(\$route, \$item['maxMessageLength'] ?? null);", '$max = $route;'],
+    // The app's own 413 message, one mutation per rule.
+    ['ignores bodyTooLargeMessage', 'Guard.php', "\$own = \$limits['bodyTooLargeMessage'] ?? null;", '$own = null;'],
+    ["does not mark the app's own message", 'Guard.php', "\$extra['customMessage'] = true;", ''],
+    ["sends the app's own message uncleaned", 'Guard.php', "Sentences::sanitise(\$own, (int) \$limits['maxMessageLength'])", '$own'],
+    ["cuts the app's own message at a fixed 300", 'Guard.php', "Sentences::sanitise(\$own, (int) \$limits['maxMessageLength'])", 'Sentences::sanitise($own)'],
+    ["fills a placeholder in the app's own message", 'Guard.php', 'Sentences::sanitise($own,', "Sentences::sanitise(str_replace('{max}', (string) \$cap, \$own),"],
+    ['accepts a value that is not a string', 'Settings.php', 'if (! is_string($value)) {', 'if (false) {'],
+    ['accepts a blank message', 'Settings.php', "if (Sentences::sanitise(\$value) === '') {", "if (\$value === '') {"],
+    ['accepts text that is not UTF-8', 'Settings.php', "if (! mb_check_encoding(\$value, 'UTF-8')) {", 'if (false) {'],
+    ['checks a routes entry only when a request arrives', 'HttpGuardServiceProvider.php', 'if (is_array($entry)) {', 'if (false) {'],
+    ["drops the app's message when a route sets maxBodyBytes", 'Settings.php', "\$out[\$key] = self::positive((string) \$key, \$value);", "\$out[\$key] = self::positive((string) \$key, \$value); unset(\$out['bodyTooLargeMessage']);"],
+    ["lets a route name's entry win over the route's own limits", 'Http/Middleware/GuardRequests.php', '$declared !== null =>', '$declared !== null && $byName === null =>'],
+    ["shows the app's own 413 message on a scan refusal", 'Guard.php', "return Envelope::validation(\$result['items'], \$rid, \$rh);", "return isset(\$limits['bodyTooLargeMessage']) ? \$tooLarge(null) : Envelope::validation(\$result['items'], \$rid, \$rh);"],
+    ["shows the app's own 413 message on a rate limit", 'FancyHttpGuard.php', '        return Renderer::render($e,', "        if (isset(\$limits['bodyTooLargeMessage'])) {\n            return Envelope::make(413, 'body_too_large', \$limits['bodyTooLargeMessage'], \$rid, \$rh)->toResponse();\n        }\n\n        return Renderer::render(\$e,"],
+    // and on the client
+    ['the client ignores customMessage', 'Client/ErrorNormaliser.php', '($b->customMessage ?? null) === true', 'false'],
+    ['the client reads any truthy customMessage', 'Client/ErrorNormaliser.php', '($b->customMessage ?? null) === true', '(bool) ($b->customMessage ?? null)'],
+    ['the client shows a custom message uncleaned', 'Client/ErrorNormaliser.php', '$customSentence = $custom ? $clean($b->message)', '$customSentence = $custom ? $b->message'],
+    ['the client shows a custom message for any code', 'Client/ErrorNormaliser.php', "} elseif (\$code === 'validation_failed' && \$items > 0) {", "} elseif ((\$b->customMessage ?? null) === true) {\n            \$sentence = \$clean((string) \$serverMessage);\n        } elseif (\$code === 'validation_failed' && \$items > 0) {"],
+    ['the client shows a custom message on a 5xx', 'Client/ErrorNormaliser.php', 'if ($serverSide) {', "if (\$serverSide && \$customSentence === '') {"],
 ];
 
 $suite = static function () use ($root): int {

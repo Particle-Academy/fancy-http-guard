@@ -8,6 +8,7 @@ use HolySheet\Exceptions\ArchiveRefused;
 use HolySheet\Exceptions\ReadLimitExceeded;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use ParticleAcademy\Conformance\Conformance;
 use ParticleAcademy\HttpGuard\Client\ErrorNormaliser;
 use ParticleAcademy\HttpGuard\FancyHttpGuard;
@@ -33,7 +34,7 @@ final class Rows
      * The fancy-conformance tag these tests pin. CI checks out `ref: v<this>`;
      * PinTest fails if the two disagree or the checkout is another version.
      */
-    public const PINNED_SUITE_VERSION = '0.64.0';
+    public const PINNED_SUITE_VERSION = '0.65.0';
 
     public const GEN = '$generated';
 
@@ -105,15 +106,15 @@ final class Rows
         $config = $input['config'] ?? [];
         $ridHeader = strtolower($config['requestIdHeader'] ?? 'x-request-id');
         $app = TestApp::make([
-            'fancy-http-guard.limits' => $input['limits'] ?? [],
+            ...self::settings($input),
             'fancy-http-guard.request_id_header' => $ridHeader,
             'fancy-http-guard.trust_incoming_request_id' => $config['trustIncomingRequestId'] ?? false,
-        ], static function (): void {
-            Route::post('/probe', static function (\Illuminate\Http\Request $request) {
+        ], static function () use ($input): void {
+            self::declare($input['route'] ?? [], Route::post('/probe', static function (\Illuminate\Http\Request $request) {
                 TestApp::$seen['body'] = $request->getContent();
 
                 return response('ok', 200);
-            });
+            }));
         });
         $data = self::bytes($input['body'], 'http/request-guards');
         $headers = $input['headers'];
@@ -142,6 +143,51 @@ final class Rows
         $out['bodyRead'] = $pulled === 0 ? 'none' : ($pulled <= $cap + 1 + 64 ? 'bounded' : 'full');
 
         return $out;
+    }
+
+    /**
+     * Builds the app and sends nothing.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{accepted: true}|array{refused: string}
+     */
+    public static function configure(array $input): array
+    {
+        $app = TestApp::make(self::settings($input), static function () use ($input): void {
+            self::declare($input['route'] ?? [], Route::post('/probe', static fn () => 'ok'));
+        });
+        try {
+            TestApp::boot($app);
+        } catch (InvalidArgumentException $e) {
+            // "fancy-http-guard: <setting> must ...": anything else fails the row.
+            return ['refused' => preg_match('/^fancy-http-guard: ([A-Za-z.]+) must /', $e->getMessage(), $m) === 1 ? $m[1] : $e->getMessage()];
+        }
+
+        return ['accepted' => true];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function settings(array $input): array
+    {
+        return [
+            'fancy-http-guard.limits' => $input['limits'] ?? [],
+            'fancy-http-guard.profiles' => $input['profiles'] ?? [],
+            'fancy-http-guard.routes' => $input['routes'] ?? [],
+        ];
+    }
+
+    /** @param  array{name?: string, guard?: string|array<string, mixed>}  $declared */
+    private static function declare(array $declared, \Illuminate\Routing\Route $route): void
+    {
+        if (isset($declared['name'])) {
+            $route->name($declared['name']);
+        }
+        if (isset($declared['guard'])) {
+            $route->guard($declared['guard']);
+        }
     }
 
     /** @param  array<string, mixed>  $t */

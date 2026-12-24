@@ -26,6 +26,9 @@ return [
         'maxErrors' => 20,               // items in one 422
         'finiteNumbers' => true,         // NaN, Infinity, 1e400 refused with the field path
         'maxMessageLength' => 300,       // code points of a public message; at most 4000
+        // Your own words for the 413, shown as written and not translated. Leave
+        // it out for the generated sentence, which names the sizes.
+        // 'bodyTooLargeMessage' => 'Split the upload into smaller files and try again.',
         'workbook' => [                  // paired with holy-sheet's reader limits
             'maxRows' => 100000,
             'maxColumns' => 1000,
