@@ -34,7 +34,7 @@ final class Rows
      * The fancy-conformance tag these tests pin. CI checks out `ref: v<this>`;
      * PinTest fails if the two disagree or the checkout is another version.
      */
-    public const PINNED_SUITE_VERSION = '0.65.0';
+    public const PINNED_SUITE_VERSION = '0.69.0';
 
     public const GEN = '$generated';
 
