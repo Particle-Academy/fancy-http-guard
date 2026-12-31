@@ -10,6 +10,8 @@ promising otherwise until 1.0.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-30
+
 ### Security
 
 - Uploaded workbooks are read only as contents through both workbook entrypoints.
