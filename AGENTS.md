@@ -63,7 +63,8 @@ side is `@particle-academy/fancy-http-errors`.
   UTC.', retryAfter: 600)`.
 - **Workbooks:** `FancyHttpGuard::readWorkbook($bytes, field: 'file')`, or
   `$request->attributes->get('fancy_guard')->readWorkbook($bytes)` under the
-  route's limits.
+  route's limits. Pass uploaded contents (`$request->file('file')->get()`),
+  never a pathname. Unreadable contents get the field's normal 422 error.
 - **HTTP-client normaliser:** `$response->fancyError()` on a Laravel `Http`
   response returns `null` on a 2xx / 3xx, else an error with `sentence` and
   `fields`.

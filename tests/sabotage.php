@@ -19,6 +19,7 @@ $src = $root.'/src/';
 
 // [name, file, find, replace]; `find` must occur exactly once.
 $mutations = [
+    ['the upload reader accepts a pathname', 'FancyHttpGuard.php', 'if (! str_contains($bytes, "\0")) {', 'if (false) {'],
     ['trusts a declared length', 'Guard.php', 'if ((int) $length > $cap) {', 'if (false) {'],
     ['no bounded read', 'Guard.php', 'if (strlen($data) > $cap) {', 'if (false) {'],
     ['misses the NaN/Infinity tokens', 'Scanner.php', "if (\$this->at('NaN') || \$this->at('Infinity') || \$this->at('-Infinity')) {", 'if (false) {'],

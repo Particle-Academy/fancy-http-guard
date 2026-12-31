@@ -86,6 +86,10 @@ every log line carries it):
 
 ## Workbooks
 
+Pass uploaded file **contents**, such as `$request->file('file')->get()`, never
+a pathname. Both workbook entrypoints refuse unreadable contents with the same
+422 field error; they do not interpret the upload as a file to open.
+
 Rows x columns cannot be checked from the raw bytes, because an xlsx's
 `<dimension>` is a claim the file makes about itself. The guard sets the limits
 and [holy-sheet](https://packagist.org/packages/particle-academy/holy-sheet)

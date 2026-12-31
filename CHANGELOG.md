@@ -10,6 +10,13 @@ promising otherwise until 1.0.
 
 ## [Unreleased]
 
+### Security
+
+- Uploaded workbooks are read only as contents through both workbook entrypoints.
+  Upgrade, and pass the uploaded file's bytes rather than a pathname. Apps already
+  passing contents need no code change; unreadable inputs keep the existing
+  `workbook_unreadable` validation error and field.
+
 ### Changed
 
 - Tests: the fancy-conformance pin moved from 0.71.0 to 0.72.0 (dev-only). No runtime change; nothing to do.

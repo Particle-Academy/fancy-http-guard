@@ -82,6 +82,11 @@ final class FancyHttpGuard
         }
         $settings = $resolved ? $limits : Settings::resolve($limits);
         $unreadable = new ValidationFailed([['error' => 'workbook_unreadable', 'message' => Sentences::UNREADABLE_WORKBOOK, 'field' => $field]]);
+        // This boundary takes uploaded contents. A ZIP has a zero byte; without
+        // one, never hand text to a reader that can also interpret file paths.
+        if (! str_contains($bytes, "\0")) {
+            throw $unreadable;
+        }
         try {
             return Agent::read($bytes, ['limits' => Settings::workbookLimits($settings)]);
         } catch (ArchiveRefused $e) {
